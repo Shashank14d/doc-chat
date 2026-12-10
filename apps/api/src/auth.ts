@@ -5,6 +5,7 @@ if (!SECRET || SECRET.length < 16) throw new Error("JWT_SECRET must be set (>=16
 const online = process.env.NODE_ENV === "production";
 export const cookieOpts = { httpOnly: true, sameSite: (online ? "none" : "lax") as "none" | "lax", secure: online };
 export type AuthedRequest = Request & { userId: string };
+// Returns the token so the frontend can also send it as "Authorization: Bearer" (works even when browsers block cross-site cookies).
 export function setSession(res: Response, userId: string): string {
   const token = jwt.sign({ sub: userId }, SECRET, { expiresIn: "7d" });
   res.cookie("session", token, { ...cookieOpts, maxAge: 7 * 864e5 });

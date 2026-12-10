@@ -6,6 +6,5 @@ export const pool = new pg.Pool({
   max: 5,
   idleTimeoutMillis: 30000,
 });
-// Neon closes idle connections. Log it instead of crashing the server.
 pool.on("error", (err) => console.error("DB pool error (ignored):", err.message));
 export const q = <T = any>(text: string, params: unknown[] = []) => pool.query(text, params).then(r => r.rows as T[]);

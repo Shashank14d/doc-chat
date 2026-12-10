@@ -9,11 +9,14 @@ import { q, pool } from "./db.js";
 import { requireAuth, setSession, AuthedRequest, cookieOpts } from "./auth.js";
 import { ingest } from "./ingest.js";
 import { answer } from "./rag.js";
+import { readFileSync } from "fs";
+import path from "path";
 
 const app = express();
 app.set("trust proxy", 1);
 app.get("/health", (_req, res) => res.json({ ok: true }));
-app.use(cors({ origin: true, credentials: true }));app.use(express.json({ limit: "1mb" }));
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 const uid = (req: express.Request) => (req as AuthedRequest).userId;
@@ -72,5 +75,15 @@ app.post("/chat", requireAuth, rateLimit({ windowMs: 60e3, limit: 30 }), async (
   catch (e) { console.error(e); res.status(500).json({ error: "Something went wrong answering that" }); }
 });
 
+process.on("unhandledRejection", (e: any) => console.error("Unhandled error:", e?.message || e));
+process.on("uncaughtException", (e: any) => console.error("Uncaught error:", e?.message || e));
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err); res.status(500).json({ error: "Server error" });
+});
+
 const PORT = Number(process.env.PORT) || 4000;
-app.listen(PORT, () => console.log("API on :" + PORT));
+// Create tables automatically on startup (safe to run every time).
+const schema = readFileSync(path.join(process.cwd(), "schema.sql"), "utf8");
+pool.query(schema)
+  .then(() => { console.log("Database ready"); app.listen(PORT, () => console.log("API on :" + PORT)); })
+  .catch(e => { console.error("Database setup failed:", e.message); process.exit(1); });
