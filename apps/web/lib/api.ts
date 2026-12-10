@@ -1,4 +1,4 @@
-export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+export const API = "/api";
 export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const r = await fetch(API + path, { credentials: "include", ...init,
     headers: init.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...init.headers } });
