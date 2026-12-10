@@ -24,14 +24,14 @@ app.post("/auth/signup", authLimiter, async (req, res) => {
   const p = Creds.safeParse(req.body); if (!p.success) return res.status(400).json({ error: "Valid email and 8+ char password required" });
   try {
     const [u] = await q("INSERT INTO users(email,password_hash) VALUES($1,$2) RETURNING id", [p.data.email, await bcrypt.hash(p.data.password, 12)]);
-    setSession(res, u.id); res.json({ ok: true });
+    res.json({ ok: true, token: setSession(res, u.id) });
   } catch { res.status(409).json({ error: "Email already registered" }); }
 });
 app.post("/auth/login", authLimiter, async (req, res) => {
   const p = Creds.safeParse(req.body); if (!p.success) return res.status(400).json({ error: "Invalid credentials" });
   const [u] = await q("SELECT id,password_hash FROM users WHERE email=$1", [p.data.email]);
   if (!u || !(await bcrypt.compare(p.data.password, u.password_hash))) return res.status(401).json({ error: "Invalid credentials" });
-  setSession(res, u.id); res.json({ ok: true });
+  res.json({ ok: true, token: setSession(res, u.id) });
 });
 app.post("/auth/logout", (_req, res) => { res.clearCookie("session", cookieOpts); res.json({ ok: true }); });
 app.get("/me", requireAuth, async (req, res) => { const [u] = await q("SELECT email FROM users WHERE id=$1", [uid(req)]); res.json(u); });
